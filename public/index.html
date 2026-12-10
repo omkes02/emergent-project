@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StayEase — Hotel Booking & Management Platform</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">SE</span>
+        <div>
+          <h1>StayEase</h1>
+          <p class="subtitle">Production Hotel Booking &amp; Inventory Engine</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" id="navTabs">
+        <button class="nav-btn active" data-tab="explore">Explore Hotels</button>
+        <button class="nav-btn hidden" data-tab="bookings" id="tabBookings">My Bookings</button>
+        <button class="nav-btn hidden" data-tab="manager" id="tabManager">Manager Portal</button>
+        <button class="nav-btn hidden" data-tab="admin" id="tabAdmin">Admin Console</button>
+        <button class="nav-btn hidden" data-tab="notifications" id="tabNotifications">
+          Notifications <span class="badge hidden" id="notifBadge">0</span>
+        </button>
+        <a class="nav-link" href="/api/docs" target="_blank" rel="noopener">API Docs</a>
+      </nav>
+
+      <div class="auth-controls" id="authControls">
+        <button class="btn btn-outline" id="openAuthBtn">Sign In / Register</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="toastArea" class="toast-area" aria-live="polite"></div>
+
+    <!-- EXPLORE TAB -->
+    <section id="view-explore" class="tab-view">
+      <div class="hero-card">
+        <h2>Find Available Rooms with Real-Time Concurrency Locks</h2>
+        <p>Search active properties across cities, compare nightly rates, and reserve with a 15-minute atomic hold.</p>
+        <form id="searchForm" class="search-grid">
+          <div class="field">
+            <label for="searchCity">Destination City</label>
+            <input type="text" id="searchCity" placeholder="e.g. Goa, Bengaluru, Manali" />
+          </div>
+          <div class="field">
+            <label for="searchCheckIn">Check-in</label>
+            <input type="date" id="searchCheckIn" required />
+          </div>
+          <div class="field">
+            <label for="searchCheckOut">Check-out</label>
+            <input type="date" id="searchCheckOut" required />
+          </div>
+          <div class="field">
+            <label for="searchGuests">Guests</label>
+            <input type="number" id="searchGuests" min="1" max="20" value="2" required />
+          </div>
+          <div class="field">
+            <label for="searchRooms">Rooms</label>
+            <input type="number" id="searchRooms" min="1" max="10" value="1" required />
+          </div>
+          <div class="field">
+            <label for="searchSort">Sort By</label>
+            <select id="searchSort">
+              <option value="rating_desc">Top Rated</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="newest">Newest</option>
+            </select>
+          </div>
+          <div class="field field-action">
+            <button type="submit" class="btn btn-primary">Search Hotels</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="hotelsResultsMeta" class="section-meta"></div>
+      <div id="hotelsGrid" class="cards-grid"></div>
+    </section>
+
+    <!-- MY BOOKINGS TAB -->
+    <section id="view-bookings" class="tab-view hidden">
+      <div class="section-header">
+        <h2>My Reservations</h2>
+        <button class="btn btn-outline" id="refreshBookingsBtn">Refresh</button>
+      </div>
+      <div id="myBookingsList" class="stack-list"></div>
+    </section>
+
+    <!-- MANAGER PORTAL TAB -->
+    <section id="view-manager" class="tab-view hidden">
+      <div class="section-header">
+        <h2>Hotel Manager Portal</h2>
+        <button class="btn btn-outline" id="refreshManagerBtn">Refresh Data</button>
+      </div>
+      <div id="managerAnalyticsGrid" class="kpi-grid"></div>
+
+      <div class="split-grid">
+        <div class="panel">
+          <h3>Create New Hotel (Submits for Admin Approval)</h3>
+          <form id="createHotelForm" class="stack-form">
+            <input type="text" id="mhName" placeholder="Hotel Name" required />
+            <input type="text" id="mhCity" placeholder="City" required />
+            <input type="text" id="mhCountry" placeholder="Country" value="India" required />
+            <input type="text" id="mhAddress" placeholder="Address Line" required />
+            <input type="number" id="mhStars" min="1" max="5" value="4" required />
+            <textarea id="mhDesc" rows="2" placeholder="Property description (min 10 chars)" required></textarea>
+            <button type="submit" class="btn btn-primary">Create Hotel</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h3>Add Room Type to Assigned Hotel</h3>
+          <form id="createRoomForm" class="stack-form">
+            <select id="mrHotelId" required></select>
+            <input type="text" id="mrName" placeholder="Room Type Name (e.g. Executive King)" required />
+            <div class="row-2">
+              <input type="number" id="mrMaxGuests" min="1" max="10" value="2" placeholder="Max Guests" required />
+              <input type="number" id="mrTotalRooms" min="1" max="500" value="5" placeholder="Total Rooms" required />
+            </div>
+            <input type="number" id="mrBasePrice" min="1" step="0.01" value="140" placeholder="Base Price (USD)" required />
+            <textarea id="mrDesc" rows="2" placeholder="Room description" required></textarea>
+            <button type="submit" class="btn btn-primary">Add Room Type</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>My Properties &amp; Scoped Bookings</h3>
+        <div id="managerHotelsList" class="stack-list"></div>
+        <h4 class="sub-heading">Recent Hotel Reservations</h4>
+        <div id="managerBookingsList" class="stack-list"></div>
+      </div>
+    </section>
+
+    <!-- ADMIN CONSOLE TAB -->
+    <section id="view-admin" class="tab-view hidden">
+      <div class="section-header">
+        <h2>Administrator Console</h2>
+        <button class="btn btn-outline" id="refreshAdminBtn">Refresh Platform Stats</button>
+      </div>
+      <div id="adminAnalyticsGrid" class="kpi-grid"></div>
+      <div class="panel">
+        <h3>Hotel Moderation Queue &amp; Listings</h3>
+        <div id="adminHotelsList" class="stack-list"></div>
+      </div>
+      <div class="panel">
+        <h3>Platform Users</h3>
+        <div id="adminUsersList" class="stack-list"></div>
+      </div>
+    </section>
+
+    <!-- NOTIFICATIONS TAB -->
+    <section id="view-notifications" class="tab-view hidden">
+      <div class="section-header">
+        <h2>Notifications</h2>
+        <button class="btn btn-outline" id="refreshNotifBtn">Refresh</button>
+      </div>
+      <div id="notificationsList" class="stack-list"></div>
+    </section>
+  </main>
+
+  <!-- HOTEL DETAILS & BOOKING MODAL -->
+  <div id="hotelModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="modalHotelName">Hotel Details</h3>
+        <button class="btn btn-ghost" id="closeHotelModalBtn">Close</button>
+      </div>
+      <div id="modalHotelBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- CHECKOUT / SIMULATED PAYMENT MODAL -->
+  <div id="paymentModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Simulated Payment Checkout</h3>
+        <button class="btn btn-ghost" id="closePaymentModalBtn">Close</button>
+      </div>
+      <div id="paymentModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- AUTH MODAL -->
+  <div id="authModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Sign In or Create Customer Account</h3>
+        <button class="btn btn-ghost" id="closeAuthModalBtn">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="demo-box">
+          <p class="demo-title">Quick Demo Logins (Seeded Accounts)</p>
+          <div class="demo-actions">
+            <button class="btn btn-sm btn-outline" data-demo-email="customer@stayease.local">Demo Customer</button>
+            <button class="btn btn-sm btn-outline" data-demo-email="manager@stayease.local">Demo Manager</button>
+            <button class="btn btn-sm btn-outline" data-demo-email="admin@stayease.local">Demo Admin</button>
+          </div>
+        </div>
+
+        <form id="loginForm" class="stack-form">
+          <h4>Login</h4>
+          <input type="email" id="loginEmail" placeholder="Email" required />
+          <input type="password" id="loginPassword" placeholder="Password" required />
+          <button type="submit" class="btn btn-primary">Sign In</button>
+        </form>
+
+        <hr class="divider" />
+
+        <form id="registerForm" class="stack-form">
+          <h4>New Customer Registration</h4>
+          <input type="text" id="regFullName" placeholder="Full Name" required />
+          <input type="email" id="regEmail" placeholder="Email" required />
+          <input type="password" id="regPassword" placeholder="Password (min 8 chars, upper+lower+digit)" required />
+          <button type="submit" class="btn btn-outline">Create Account</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
