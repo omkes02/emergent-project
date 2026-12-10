@@ -3,7 +3,7 @@ services:
     name: stayease-api
     runtime: node
     plan: free
-    buildCommand: npm ci && npx prisma generate
+    buildCommand: npm ci --include=dev && npx prisma generate
     startCommand: npm run start:prod
     healthCheckPath: /api/v1/health
     envVars:
